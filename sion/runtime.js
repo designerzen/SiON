@@ -17,6 +17,8 @@ globalThis.__sionFrames = (() => {
  return { add(target) { targets.add(target); if (!frame) frame = setTimeout(tick, 16); }, remove(target) { targets.delete(target); if (!targets.size && frame) { clearTimeout(frame); frame = 0; } } };
 })();
 var $window = globalThis; var window = globalThis; var global = window; var document = window.document; var $es4 = window.$es4 || (window.$es4 = {});
+// The ActionScript Function type stays private to this module; the host keeps its native Function.
+var Function = globalThis.Function;
 window.__sionVector = (type, length = 0) => Array.from({ length }, () => /^(Number|int|uint)$/.test(type) ? 0 : type === "Boolean" ? false : null);
 window.__sionVectorCast = values => Array.from(values);
 /**
@@ -39,30 +41,18 @@ if ($es4.$$window === undefined)
 	Object.defineProperty(Object.prototype, '$$hasOwnProperty', {writable:true, configurable:true, value:Object.prototype.hasOwnProperty});
 	Object.defineProperty(Object.prototype, '$$propertyIsEnumerable', {writable:true, configurable:true, value:Object.prototype.propertyIsEnumerable});
 
-	Object.defineProperty(Object.prototype, 'hasOwnProperty', {value:function(property)
+	// ActionScript property checks walk the prototype chain. They live under a private name so that
+	// the host's hasOwnProperty and propertyIsEnumerable keep their native own-property behaviour.
+	Object.defineProperty(Object.prototype, '$$hasOwnProperty_private', {writable:true, configurable:true, value:function(property)
 	{
 		var proto = this;
 		while (proto !== null)
 		{
 			if (proto.$$hasOwnProperty(property)) return true;
-			
-			proto = proto.__proto__;
-		}
-		
-		return false;
-	}});
-	Object.defineProperty(Object.prototype, '$$hasOwnProperty_private', {writable:true, configurable:true, value:Object.prototype.hasOwnProperty});
 
-	Object.defineProperty(Object.prototype, 'propertyIsEnumerable', {value:function(property)
-	{
-		var proto = this;
-		while (proto !== null)
-		{
-			if (proto.$$hasOwnProperty(property)) return proto.$$propertyIsEnumerable(property);
-			
 			proto = proto.__proto__;
 		}
-		
+
 		return false;
 	}});
 
@@ -1266,7 +1256,6 @@ if ($es4.$$window === undefined)
 	}
 
 	$es4.$$window.toString = function() { return '[object global]'; }
-	Function.__proto__.toString = function() { return 'function Function() {}'; }
 
 	$es4.$$throwArgumentError = function()
 	{
@@ -1308,7 +1297,7 @@ if ($es4.$$window === undefined)
 	})();
 
 	$es4.$$Function = Function;
-	$es4.$$package('').Function = (function()
+	Function = (function()
 	{
 		function Function()
 		{
@@ -1651,7 +1640,7 @@ if ($es4.$$window === undefined)
 		return $es4.$$class(TypeError, {EXTENDS:'Error'}, 'TypeError');
 	})();
 
-	$es4.$$[''].Function.$$pcinit();
+	Function.$$pcinit();
 	$es4.$$[''].Class.$$pcinit();
 	$es4.$$[''].int.$$pcinit();
 	$es4.$$[''].uint.$$pcinit();
